@@ -1,0 +1,47 @@
+diff --git a/src/dxvk/dxvk_memory.cpp b/src/dxvk/dxvk_memory.cpp
+index 31c1164..7c56573 100644
+--- a/src/dxvk/dxvk_memory.cpp
++++ b/src/dxvk/dxvk_memory.cpp
+@@ -1034,6 +1034,42 @@ namespace dxvk {
+         if (likely(allowSuballocation)) {
+           allocation = allocateMemory(memoryRequirements, allocationInfo);
+ 
++          // ETS2-T9: Arc B580 global buffer fallback, after the normal attempt.
++          constexpr VkMemoryPropertyFlags host = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
++                                              | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
++          constexpr VkMemoryPropertyFlags cachedHost = host | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
++          const bool wantsCached = allocationInfo.properties == cachedHost;
++          const bool supportedRequest = allocationInfo.properties == host || wantsCached;
++          uint32_t cachedAllowed = 0;
++          if (!allocation && wantsCached) {
++            // A failed allocation alone does not justify dropping HOST_CACHED.
++            for (uint32_t i = 0; i < m_memTypeCount; ++i) {
++              const auto bitMask = 1u << i;
++              if ((memoryRequirements.memoryTypeBits & bitMask)
++               && (m_memTypes[i].properties.propertyFlags & cachedHost) == cachedHost)
++                cachedAllowed |= bitMask;
++            }
++          }
++          if (createInfo.usage != 0
++           && supportedRequest && allocationInfo.mode.isClear()) {
++            constexpr uint32_t bit4 = 1u << 4;
++            constexpr VkMemoryPropertyFlags local = host | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
++            const uint32_t allowed = memoryRequirements.memoryTypeBits;
++            const uint32_t preferred = getMemoryTypeMask(host);
++            const uint32_t normal = allowed & preferred;
++            const uint32_t candidate = allowed & bit4 & getMemoryTypeMask(local);
++            const bool retry = !allocation && !cachedAllowed && !normal && candidate && m_memTypeCount > 4
++              && (m_memTypes[4].properties.propertyFlags & local) == local
++              && !(createInfo.usage & ~m_memTypes[4].bufferUsage);
++            if (retry) {
++              auto req = memoryRequirements;
++              req.memoryTypeBits = bit4;
++              auto fallback = allocationInfo;
++              fallback.properties = local;
++              allocation = allocateMemory(req, fallback);
++            }
++          }
++
+           if (likely(allocation && allocation->m_buffer))
+             return allocation;
+ 
