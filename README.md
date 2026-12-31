@@ -29,3 +29,16 @@ T9 tries the original allocation first. For eligible global buffers, it can retr
 ## Credits
 
 Investigation, builds and hardware testing by **Hetisen**. ChatGPT assisted with code and analysis. Based on DXVK by Philip Rebohle and contributors. See [LICENSE](LICENSE) for the original zlib notice. This modification is independent of the DXVK project.
+
+
+## Dependency credits
+
+Thanks to the maintainers and contributors of the [DXVK v3.2.1 submodules](https://github.com/doitsujin/dxvk/blob/v3.2.1/.gitmodules) fetched by the build script.
+
+- [dxbc-spirv](https://github.com/doitsujin/dxbc-spirv) translates Direct3D shader bytecode to SPIR-V.
+- [libdisplay-info](https://github.com/doitsujin/libdisplay-info/tree/dxvk) parses display information.
+- Khronos provides [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) and [SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers). The source tree also includes Joshua Ashton’s [mingw-directx-headers](https://github.com/Joshua-Ashton/mingw-directx-headers) for native builds.
+
+The Windows build uses [MSYS2 UCRT64](https://www.msys2.org/), [Git](https://git-scm.com/), [MinGW-w64](https://www.mingw-w64.org/), [GCC](https://gcc.gnu.org/), [GNU Binutils](https://www.gnu.org/software/binutils/), [Meson](https://mesonbuild.com/), [Ninja](https://ninja-build.org/), [glslang](https://github.com/KhronosGroup/glslang) and [pkgconf](https://github.com/pkgconf/pkgconf).
+
+Each project has its own license. See the linked projects for details.
